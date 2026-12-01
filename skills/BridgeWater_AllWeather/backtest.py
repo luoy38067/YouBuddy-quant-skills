@@ -5,22 +5,25 @@ Usage:
 
 策略算法、调仓规则与撮合口径详见 SKILL.md。
 
-数据口径：交易日历、四只 ETF 的日频行情与基准均由宿主运行时提供（inputs/）。
+数据口径：交易日历、四只 ETF 的日频行情与沪深300 基准收盘均由宿主
+运行时提供（inputs/ 的 calendar.csv / daily_quote.csv / benchmark.csv）。
 """
 
 from __future__ import annotations
 
+import csv
 import json
 import math
 import os
 import sys
+from bisect import bisect_left, bisect_right
 from datetime import date as _date
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from engine import Inputs, _write_csv, compute_metrics, write_json  # noqa: E402
+from engine import Inputs, _to_float, _write_csv, compute_metrics, write_json  # noqa: E402
 
 # 与源脚本常量一致（写死，不暴露参数）。
 INITIAL_CASH = 1_000_000.0
@@ -31,6 +34,7 @@ ES_SAMPLE_MIN = 10        # 样本下限（不足返回保护值）
 ES_FLOOR = 0.001          # |ES| 数值保护下限（防除零）
 WEIGHT_CAP = 0.40         # 单资产权重上限
 DIFF_THRESHOLD = 200.0    # 差额调仓触发阈值（元）
+DATA_DIR = Path(__file__).resolve().parent / "data"
 
 POOL = ["515220", "511260", "518880", "512890"]
 
@@ -46,6 +50,60 @@ def _is_week_boundary(last_bar: Optional[str], date: str) -> bool:
 def _round_lots(x: float) -> int:
     # 四舍五入取整（与原始策略一致）。
     return math.floor(x + 0.5)
+
+
+# ──────────────────────────────────────────────────────────────
+# 宿主行情视图：ETF 日频行情（open/close）
+# ──────────────────────────────────────────────────────────────
+
+class EmbeddedModel:
+    """宿主 inputs/ ETF 日频行情的只读视图。"""
+
+    def __init__(self, data_dir: Path, inputs_dir: Path):
+        opens: Dict[str, Dict[str, float]] = {}
+        closes: Dict[str, Dict[str, float]] = {}
+        with (inputs_dir / "daily_quote.csv").open("r", encoding="utf-8-sig", newline="") as f:
+            for row in csv.DictReader(f):
+                ticker = (row.get("stock_code") or row.get("TICKER_SYMBOL") or "").strip()
+                day = (row.get("trade_date") or row.get("TRADE_DATE") or "").strip()
+                if not ticker or not day:
+                    continue
+                opx = _to_float(row.get("open"))
+                cpx = _to_float(row.get("close"))
+                if opx is not None and opx > 0:
+                    opens.setdefault(ticker, {})[day] = opx
+                if cpx is not None and cpx > 0:
+                    closes.setdefault(ticker, {})[day] = cpx
+        self.opens = opens
+        self.closes = closes
+        # 有序日期索引（信号计算用）
+        self.sorted_dates: Dict[str, List[str]] = {
+            t: sorted(d) for t, d in closes.items()}
+        self.sorted_open_dates: Dict[str, List[str]] = {
+            t: sorted(d) for t, d in opens.items()}
+
+    def open_price(self, ticker: str, date: str) -> Optional[float]:
+        return self.opens.get(ticker, {}).get(date)
+
+    def close(self, ticker: str, date: str) -> Optional[float]:
+        return self.closes.get(ticker, {}).get(date)
+
+    def close_at_or_before(self, ticker: str, date: str) -> Optional[float]:
+        series = self.closes.get(ticker)
+        if not series:
+            return None
+        dates = self.sorted_dates[ticker]
+        idx = bisect_right(dates, date) - 1
+        return series[dates[idx]] if idx >= 0 else None
+
+    def closes_before(self, ticker: str, date: str) -> List[Tuple[str, float]]:
+        """TRADE_DATE < date 的 (day, close) 升序序列（信号口径，严格小于）。"""
+        series = self.closes.get(ticker)
+        if not series:
+            return []
+        dates = self.sorted_dates[ticker]
+        idx = bisect_left(dates, date)
+        return [(d, series[d]) for d in dates[:idx]]
 
 
 # ──────────────────────────────────────────────────────────────
@@ -88,12 +146,12 @@ def _cap_weights(weights: Dict[str, float], cap: float) -> Dict[str, float]:
     return weights
 
 
-def weekly_targets(inputs: Inputs, trade_date: str) -> Optional[Dict[str, float]]:
+def weekly_targets(model: EmbeddedModel, trade_date: str) -> Optional[Dict[str, float]]:
     """逆 ES 风险平价目标权重；有效资产 <2 返回 None（保持持仓不调仓）。"""
     series: Dict[str, List[Tuple[str, float]]] = {}
     valid: List[str] = []
     for sym in POOL:
-        t = inputs.closes_before(sym, trade_date)
+        t = model.closes_before(sym, trade_date)
         if len(t) >= 20:
             series[sym] = t
             valid.append(sym)
@@ -150,6 +208,7 @@ class Backtest:
                             data_context.get("data_cutoff") or requested_end)
         self.end = min(requested_end, effective_end) if effective_end else requested_end
         self.inputs = Inputs(self.run_dir)
+        self.model = EmbeddedModel(DATA_DIR, self.run_dir / "inputs")
         self.dates = [d for d in self.inputs.calendar if self.start <= d <= self.end]
         self.staging = self.run_dir / "staging"
         self.staging.mkdir(parents=True, exist_ok=True)
@@ -171,20 +230,20 @@ class Backtest:
     # ── 调仓（源脚本 onBar：跨周首个交易日）──
 
     def rebalance(self, date: str) -> None:
-        weights = weekly_targets(self.inputs, date)
+        weights = weekly_targets(self.model, date)
         if weights is None or len(weights) < 2:
             return
 
         def opx(ticker: str) -> Optional[float]:
             # 仅当日在册行情可成交（msg.keys() 语义），停牌缺失不得伪造。
-            price = self.inputs.open_price(ticker, date)
+            price = self.model.open_price(ticker, date)
             return price if price is not None and price > 0 else None
 
         # tot 口径：当日收盘估值（停牌用最近可得收盘；完全无行情计 0）。
         pos_mv = 0.0
         for ticker, qty in self.pos.items():
-            price = (self.inputs.close(ticker, date)
-                     or self.inputs.last_close_at_or_before(ticker, date) or 0.0)
+            price = (self.model.close(ticker, date)
+                     or self.model.close_at_or_before(ticker, date) or 0.0)
             pos_mv += qty * price
         tot = self.cash + pos_mv
         if not math.isfinite(tot) or tot <= 0:
@@ -272,7 +331,7 @@ class Backtest:
     def mark(self, date: str) -> float:
         value = self.cash
         for ticker, qty in self.pos.items():
-            price = self.inputs.last_close_at_or_before(ticker, date)
+            price = self.model.close_at_or_before(ticker, date)
             if price is not None:
                 value += qty * price
         return value
@@ -355,7 +414,7 @@ class Backtest:
         total = self.mark(date) if self.dates else 0.0
         if total > 0:
             for ticker in sorted(self.pos):
-                price = self.inputs.last_close_at_or_before(ticker, date)
+                price = self.model.close_at_or_before(ticker, date)
                 if price is not None:
                     value = self.pos[ticker] * price
                     rows.append({"ticker": ticker,

@@ -109,7 +109,7 @@ class Backtest:
 
         def px(ticker: str) -> Optional[float]:
             # 仅当日在册行情可成交（msg.keys() 语义），停牌缺失不得伪造。
-            price = self.inputs.close(ticker, date)
+            price = self.inputs.open_price(ticker, date)
             return price if price is not None and price > 0 else None
 
         self.event_seq += 1
@@ -126,7 +126,7 @@ class Backtest:
             qty = self.shares.get(ticker, 0.0)
             if price is None or qty <= 0:
                 continue
-            # 收盘价触跌停的卖单不成交（无回款、无持仓变动），跳过。
+            # 开盘价触跌停的卖单不成交（无回款、无持仓变动），跳过。
             limit = self.model.limits.get((date, ticker))
             if limit is not None and price <= limit[1] + 1e-9:
                 continue
@@ -144,7 +144,7 @@ class Backtest:
                 "old_weight": f"{notional / max(gross, 1e-12):.6f}",
                 "target_weight": "0.000000", "actual_weight": "0.000000"})
 
-        # 仓位基数：现金 + 非目标持仓按收盘估值（卖出资金当日回笼）。
+        # 仓位基数：现金 + 非目标持仓按开盘价估值（卖出资金当日回笼）。
         total = self.cash + sum(
             q * pxv for t, q in self.shares.items()
             if t not in target_set and (pxv := px(t)) is not None)
@@ -162,7 +162,7 @@ class Backtest:
                 continue
             limit = self.model.limits.get((date, ticker))
             if limit is not None and price >= limit[0] - 1e-9:
-                # 收盘价触涨停的买单不成交（无现金、无持仓变动），跳过。
+                # 开盘价触涨停的买单不成交（无现金、无持仓变动），跳过。
                 continue
             notional = qty * price
             fee = notional * COMMISSION
@@ -293,9 +293,9 @@ class Backtest:
             "commission": COMMISSION,
             "tax": TAX,
             "embedded_data": ["data/targets.csv", "data/limits.csv"],
-            "matching": "执行日收盘价市价撮合（非目标持仓先清仓、卖出资金当日回笼；"
-                        "目标股按整百股买入；资金不足整单跳过；收盘价触涨停的买单与"
-                        "触跌停的卖单不成交），与原始策略一致",
+            "matching": "执行日开盘市价撮合（非目标持仓先清仓、卖出资金当日回笼；"
+                        "目标股按整百股买入；资金不足整单跳过；开盘价触涨停的买单与"
+                        "触跌停的卖单不成交），规则与原始策略一致",
         }
 
 

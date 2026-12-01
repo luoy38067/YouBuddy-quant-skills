@@ -39,7 +39,7 @@
   ],
   "strategy": {
     "id": "baima_offense_defense_opt",
-    "name": "沪深300白马攻防策略",
+    "name": "沪深300白马攻防策略（市场状态适应选股 · 月度Top5等权）",
     "family": "state_rotation",
     "version": "2.0.0",
     "asset_class": "equity",
@@ -63,7 +63,7 @@
     {
       "id": "build_dataset",
       "type": "dataset",
-      "builder": "equity_backtest_bundle.v1",
+      "builder": "equity_backtest_bundle.v2",
       "label": "构建回测数据集（日历/个股与基准行情）",
       "args": [
         {
@@ -80,7 +80,7 @@
       "id": "run_backtest",
       "type": "python_hook",
       "hook": "run_backtest",
-      "label": "运行沪深300白马攻防策略回测"
+      "label": "运行沪深300白马攻防策略回测（宿主行情撮合）"
     },
     {
       "id": "validate_outputs",

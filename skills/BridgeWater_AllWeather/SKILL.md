@@ -14,15 +14,14 @@ params:
   benchmark: {type: string, default: "000300"}
 ---
 
-# 桥水全天候策略
+# 桥水全天候策略（四资产逆ES风险平价 · 周频）
 
 本 skill 复刻原始策略《桥水全天候策略》（BridgeWater_AllWeather）：
 在煤炭、城投债、黄金、红利低波四只 ETF 组成的固定资产池内，按各资产
 近 120 个交易日收益的尾部风险（1% 历史期望损失 ES）倒数分配权重
 （风险平价思想，满仓无杠杆，单资产权重上限 40%），每周首个交易日
-开盘价调仓、收盘价估值。交易日历、四只 ETF 的日频行情与沪深300 基准
-收盘由宿主运行时提供（inputs/，构建器按信号预热窗口预取行情）；
-Python 只做策略计算，不接触网络与数据服务凭据。
+开盘价调仓、收盘价估值。交易日历、四只 ETF 的日频行情与沪深300 基
+准收盘由宿主提供；Python 只做策略计算，不接触网络与数据服务凭据。
 
 ## 一、策略逻辑
 
@@ -44,10 +43,10 @@ Python 只做策略计算，不接触网络与数据服务凭据。
 
 ## 二、执行流（Workflow v2）
 
-1. `build_dataset`：宿主数据集构建器 `equity_backtest_bundle.v1` 拉取
-   交易日历、ETF 日频行情与基准日行情，写入 `inputs/` 并生成数据指纹；
+1. `build_dataset`：宿主数据集构建器 `multi_asset_backtest_bundle.v2` 拉取
+   交易日历、ETF 行情与基准收盘，写入 `inputs/` 并生成数据指纹；
 2. `run_backtest`：Python hook `backtest.py` 读取 `run_manifest.json`
-   与 `inputs/`（交易日历、ETF 行情、基准），计算并撮合，产出 `staging/` 七类
+   与 `inputs/`，以宿主行情计算并撮合，产出 `staging/` 七类
    产物，stdout 输出 `strategy_result.v1`（status=computed）；
 3. `validate_outputs`：宿主 verifier 按 `strategy_backtest.v1` 做文件级/
    数据级/交叉一致性校验；
@@ -75,16 +74,16 @@ Python 只做策略计算，不接触网络与数据服务凭据。
 - `outputs/trades.csv`：逐笔成交；
 - `outputs/rebalance_records.csv`：调仓事件流水；
 - `outputs/latest_holdings.csv`：期末持仓；
-- `outputs/benchmark_nav.csv`：基准净值（由宿主 benchmark.csv 提供）；
+- `outputs/benchmark_nav.csv`：基准净值（宿主 benchmark.csv）；
 - `outputs/strategy_result.json`：运行结果摘要。
 
 ## 五、已知限制
 
-- **行情复权口径**：宿主行情为前复权口径，与原始导出口径存在复权差异；
-  512890 历史份额折算依赖复权价口径，复权方式不同会使整手取整路径
-  与信号存在细微偏差；
-- ETF 行情、交易日历与基准由宿主运行时供给，实际可得区间以宿主数据
-  为准；信号预热不足（有效资产不足 2 只）时不调仓；
+- **行情复权口径**：本策略信号、撮合与估值统一采用宿主前复权行情
+  （512890 历史份额折算必须用复权价，前复权口径同样满足）；与原始
+  策略后复权口径在除权日附近的取整路径存在千分之一量级以内差异；
+- ETF 行情由宿主按回测区间加 60 交易日 warmup 流式提供，晚于数据
+  最新日的区间无行情；
 - 停牌（当日无行情）标的跳过下单；估值用最近可得收盘价；
 - 现金不足跳过的买单不留成交记录（trades.csv 仅含实际成交）；
 - 回测开始日早于 2024-01-02 的区间无原始净值可对照（原始脚本为

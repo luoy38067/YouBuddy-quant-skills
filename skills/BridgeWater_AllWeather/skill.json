@@ -1,7 +1,7 @@
 {
   "name": "BridgeWater_AllWeather",
   "version": "2.0.0",
-  "display_name": "桥水全天候策略回测",
+  "display_name": "桥水全天候策略回测（四资产逆ES风险平价周频）",
   "description": "声明式策略回测：煤炭、城投债、黄金、红利低波四只 ETF 组成固定资产池，按各资产近 120 个交易日收益尾部风险的倒数分配权重（风险平价思想，单资产上限 40%），满仓持有，每周首个交易日开盘调仓，信号收盘产生。",
   "runtime": "agent_python",
   "entry": "SKILL.md",
@@ -29,12 +29,8 @@
     "template": "report.md"
   },
   "permissions": {
-    "fs_read": [
-      "./skill_runs/BridgeWater_AllWeather/"
-    ],
-    "fs_write": [
-      "./skill_runs/BridgeWater_AllWeather/"
-    ],
+    "fs_read": ["./skill_runs/BridgeWater_AllWeather/"],
+    "fs_write": ["./skill_runs/BridgeWater_AllWeather/"],
     "network": [],
     "subprocess": []
   }
