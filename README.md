@@ -82,7 +82,7 @@ C:\Users\<用户名>\AppData\Roaming\com.youbuddy.app\skills\
 YouBuddy 安装并首次打开时，需要输入激活码（邀请码）完成激活：
 
 ```text
-73f05c18-3be4-4ae4-8c02-37f7ecd3abdc
+kwfayncc
 ```
 
 激活码是使用 YouBuddy 及本仓库策略 Skill 的必要凭证，请妥善保管，运行回测前请先完成激活。
