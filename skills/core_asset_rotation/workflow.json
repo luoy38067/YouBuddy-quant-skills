@@ -1,0 +1,69 @@
+{
+  "version": 2,
+  "kind": "strategy_backtest",
+  "params": [
+    {"name": "start", "type": "date", "default": "2024-01-02", "description": "回测开始日期"},
+    {"name": "end", "type": "date", "default": "today", "description": "回测结束日期"},
+    {"name": "universe", "type": "enum", "default": "CUSTOM", "enum_values": ["CUSTOM"], "description": "资产池（自定义 ETF 池，行情由宿主提供）"},
+    {"name": "tickers", "type": "string", "default": "510300,159915,512480,512880,512800,512010,518880,513100,513180,510180", "description": "CUSTOM ETF 池：逗号分隔代码（占位池，上线前需按实际策略确认替换）"},
+    {"name": "benchmark", "type": "string", "default": "000300", "description": "基准指数代码"},
+    {"name": "lookback_momentum", "type": "integer", "default": 20, "min": 5, "max": 120, "description": "动量回看窗口（交易日）"},
+    {"name": "lookback_volatility", "type": "integer", "default": 20, "min": 5, "max": 120, "description": "波动率回看窗口（交易日）"},
+    {"name": "max_positions", "type": "integer", "default": 5, "min": 1, "max": 20, "description": "最大同时持仓数（等权 1/max_positions）"},
+    {"name": "rank_buffer", "type": "integer", "default": 2, "min": 0, "max": 10, "description": "排名缓冲带：已持有标的综合排名 ≤ max_positions+rank_buffer 则保留不卖；0=无缓冲"},
+    {"name": "fee_bps", "type": "number", "default": 3, "min": 0, "max": 10, "description": "单边费率（基点），ETF 免印花税"}
+  ],
+  "constraints": [
+    {"rule": "lt", "left": "start", "right": "end"}
+  ],
+  "strategy": {
+    "id": "core_asset_rotation",
+    "name": "综合全核心资产轮动",
+    "family": "momentum_rotation",
+    "version": "1.0.0",
+    "asset_class": "etf",
+    "direction": "long_only",
+    "tags": ["etf", "momentum", "low_vol", "signal_driven", "custom_pool"]
+  },
+  "rebalance": {
+    "mode": "signal_driven",
+    "signal_timing": "close",
+    "execution_timing": "next_open"
+  },
+  "steps": [
+    {
+      "id": "build_dataset",
+      "type": "dataset",
+      "builder": "multi_asset_backtest_bundle.v2",
+      "label": "构建回测数据集（交易日历/ETF 行情/基准行情，宿主供行情）",
+      "args": [{
+        "start": "${input.start}",
+        "end": "${input.end}",
+        "warmup_trading_days": 60,
+        "universe": "${input.universe}",
+        "custom_tickers": "${input.tickers}",
+        "benchmark": "${input.benchmark}",
+        "adjustment": "forward",
+        "asset_class": "etf",
+        "execution_price_type": "next_open"
+      }]
+    },
+    {
+      "id": "run_backtest",
+      "type": "python_hook",
+      "hook": "run_backtest",
+      "label": "运行核心资产轮动策略回测"
+    },
+    {
+      "id": "validate_outputs",
+      "type": "validate",
+      "contract": "strategy_backtest.v1",
+      "label": "校验回测产物（strategy_backtest.v1）"
+    },
+    {
+      "id": "commit_run",
+      "type": "commit",
+      "label": "原子提交回测产物"
+    }
+  ]
+}

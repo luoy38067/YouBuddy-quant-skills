@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/License-MIT-3ECF8E?style=flat-square)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/luoy38067/YouBuddy-quant-skills?style=flat-square&color=0F9D8A&label=Release)](https://github.com/luoy38067/YouBuddy-quant-skills/releases/latest)
 [![Platform](https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?style=flat-square&logo=windows)](https://github.com/luoy38067/YouBuddy-quant-skills/releases/latest)
-[![Skills](https://img.shields.io/badge/%E9%87%8F%E5%8C%96%20Skill-3%20%E4%B8%AA-F6C344?style=flat-square)](#skill-列表)
+[![Skills](https://img.shields.io/badge/%E9%87%8F%E5%8C%96%20Skill-8%20%E4%B8%AA-F6C344?style=flat-square)](#skill-列表)
 
 </div>
 
@@ -93,6 +93,11 @@ kwfayncc
 |---|---|---|---|---|
 | `skills/baima_offense_defense_opt` | 沪深300白马攻防策略 | 沪深300成分股内按市场状态（冷/温/热三档）结合估值与盈利质量条件筛选，经价格动量过滤与流动性排序，取前 5 只等权持有 | 月度 | 2024-01-02 ~ 2026-11-10 |
 | `skills/BridgeWater_AllWeather` | 桥水全天候策略 | 煤炭、城投债、黄金、红利低波四只 ETF 固定池内，按各资产近 120 日收益尾部风险倒数分配权重（风险平价思想，满仓无杠杆，单资产权重上限 40%） | 每周首个交易日 | 2024-01-02 ~ 2026-11-10 |
+| `skills/AllWeather_Steady` | 全天候稳健配置策略 | 创业板50、纳指、红利低波、黄金、30年国债五只 ETF 固定池，按月度趋势信号与年度涨幅过滤在四档目标仓位间切换（牛市增强时上调权益档、下调稳健档） | 每月首个交易日 | 2024-01-02 ~ 2026-11-10 |
+| `skills/billion_etf_momentum` | 百亿ETF动量轮动策略 | 宽基/行业/海外/商品等 19 只 ETF 固定池，按近 25 日动量综合得分（回归年化收益 × 拟合优度）取 Top2 等权持有，剔除近期出现单日急跌的标的 | 每日 | 2024-01-02 ~ 2026-11-10 |
+| `skills/core_asset_rotation` | 综合全核心资产轮动策略 | 行业/主题 ETF 池内按动量与低波排名构建等权组合，信号收盘产生、次日开盘执行 | 每日 | 2024-01-02 ~ 至今 |
+| `skills/Global_ETF_Momentum` | 全球ETF动量轮动策略 | 创业板50、纳指、黄金股、港股通科技、德国DAX五只风险 ETF 与货币 ETF 固定池，按近 20 日动量轮动满仓持有，持有期回撤超阈值转持货币 ETF | 每日 | 2024-01-02 ~ 2026-11-10 |
+| `skills/global_strong_etf` | 全球强势ETF策略 | 宽基/行业主题/商品/跨境/债券等 25 只 ETF 固定池，经近期急跌剔除、动量得分区间、异常放量与量价结构多重过滤后，按得分第一满仓轮动，无有效候选时空仓 | 每日 | 2024-01-02 ~ 2026-11-10 |
 | `skills/limit_up_ladder` | 连板天梯复盘 | 涨停复盘工具：指定复盘日，输出涨停池、连板梯队、行业聚合与全市场封板情绪复盘报告（自动取近 30 自然日窗口数据） | 逐日（随需复盘） | — |
 
 > 回测策略信号收盘产生、次日执行；各策略的调仓频率、回测区间、基准与输出产物详见各 Skill 目录内的 `SKILL.md` 与 `report.md`。
@@ -114,6 +119,11 @@ YouBuddy-quant-skills/
     │   ├── data/                      #   策略内嵌数据（调仓目标表等）
     │   └── schemas/                   #   输出产物契约
     ├── BridgeWater_AllWeather/        # 桥水全天候策略
+    ├── AllWeather_Steady/             # 全天候稳健配置策略
+    ├── billion_etf_momentum/          # 百亿ETF动量轮动策略
+    ├── core_asset_rotation/           # 综合全核心资产轮动策略
+    ├── Global_ETF_Momentum/           # 全球ETF动量轮动策略
+    ├── global_strong_etf/             # 全球强势ETF策略
     └── limit_up_ladder/               # 连板天梯复盘工具
 ```
 
@@ -121,6 +131,7 @@ YouBuddy-quant-skills/
 
 | 日期 | 版本 | 重点 |
 |---|---|---|
+| 2026-12-03 | v1.2.0 | 上架 5 个 ETF 系策略 Skill：全天候稳健配置、百亿ETF动量轮动、综合全核心资产轮动、全球ETF动量轮动、全球强势ETF，量化 Skill 总数增至 8 个 |
 | 2026-12-01 | v1.1.1 | YouBuddy 安装包更新至 1.1.8，下载地址切换为官方直链；更新桥水全天候与白马攻防至最新发布版 |
 | 2026-11-26 | v1.1.0 | 上架桥水全天候策略（ETF 风险平价配置）与连板天梯复盘工具（涨停复盘）；下架沪深300优选策略一/二（策略精选轮换） |
 | 2026-11-20 | [v1.0.0](https://github.com/luoy38067/YouBuddy-quant-skills/releases/tag/v1.0.0) | 仓库开张：首批上架 3 个沪深300 系策略 Skill（白马攻防 / 优选策略一 / 优选策略二），YouBuddy 安装包同步发布至 Releases |

@@ -1,0 +1,37 @@
+{
+  "name": "Global_ETF_Momentum",
+  "version": "2.0.0",
+  "display_name": "全球ETF动量轮动策略回测（五资产动量轮动 + 货币基金防守）",
+  "description": "声明式策略回测：创业板50、纳指、黄金股、港股通科技、德国DAX五只风险 ETF 与货币 ETF 组成固定资产池，每日按近 20 日动量收益轮动——动量最高且超过开仓阈值时满仓持有该 ETF，持有期内收益跌破止损阈值转持货币 ETF，出现动量显著更高的标的时切换，无有效信号时持有货币 ETF；每日收盘价调仓。",
+  "runtime": "agent_python",
+  "entry": "SKILL.md",
+  "python_entry": "backtest.py",
+  "workflow": "workflow.json",
+  "allowed_tools": [
+    "app_dq_trade_calendar",
+    "app_dq_index_quote",
+    "app_dq_index_constituents_by_name",
+    "app_dq_stock_quote",
+    "app_dq_asset_bundle"
+  ],
+  "max_tool_calls": 12,
+  "max_rounds": 8,
+  "python_hooks": [
+    {
+      "name": "run_backtest",
+      "entry": "backtest.py",
+      "inputs": [],
+      "output": "strategy_result.v1"
+    }
+  ],
+  "output_contract": {
+    "format": "markdown",
+    "template": "report.md"
+  },
+  "permissions": {
+    "fs_read": ["./skill_runs/Global_ETF_Momentum/"],
+    "fs_write": ["./skill_runs/Global_ETF_Momentum/"],
+    "network": [],
+    "subprocess": []
+  }
+}

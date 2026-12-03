@@ -1,0 +1,37 @@
+{
+  "name": "billion_etf_momentum",
+  "version": "2.0.0",
+  "display_name": "百亿ETF动量轮动策略回测（19 只 ETF 动量综合得分 Top2 等权）",
+  "description": "声明式策略回测：宽基/行业/海外/商品等 19 只 ETF 组成固定资产池，每日收盘后计算各 ETF 近 25 日动量综合得分（对数价格加权线性回归的年化收益 × 拟合优度，近期权重略高），剔除近 3 日出现单日跌幅超 5% 的标的，在得分区间内按得分降序选取 Top2 等权持有，并按目标市值差额调仓；每日收盘价调仓。",
+  "runtime": "agent_python",
+  "entry": "SKILL.md",
+  "python_entry": "backtest.py",
+  "workflow": "workflow.json",
+  "allowed_tools": [
+    "app_dq_trade_calendar",
+    "app_dq_index_quote",
+    "app_dq_index_constituents_by_name",
+    "app_dq_stock_quote",
+    "app_dq_asset_bundle"
+  ],
+  "max_tool_calls": 12,
+  "max_rounds": 8,
+  "python_hooks": [
+    {
+      "name": "run_backtest",
+      "entry": "backtest.py",
+      "inputs": [],
+      "output": "strategy_result.v1"
+    }
+  ],
+  "output_contract": {
+    "format": "markdown",
+    "template": "report.md"
+  },
+  "permissions": {
+    "fs_read": ["./skill_runs/billion_etf_momentum/"],
+    "fs_write": ["./skill_runs/billion_etf_momentum/"],
+    "network": [],
+    "subprocess": []
+  }
+}

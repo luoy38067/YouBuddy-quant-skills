@@ -1,0 +1,37 @@
+{
+  "name": "global_strong_etf",
+  "version": "2.0.0",
+  "display_name": "全球强势ETF策略回测（25 只 ETF 动量打分单票全仓轮动）",
+  "description": "声明式策略回测：二十五只 ETF（宽基/行业主题/商品/跨境/债券）组成固定资产池，每日以近期急跌剔除、动量综合得分区间、异常放量剔除与量价结构过滤的多重过滤链筛选候选，按动量综合得分排名第一满仓轮动持有，无有效候选时清仓空仓，持仓标的上一交易日开盘至收盘跌幅低于 −3% 触发止损清仓；每日收盘价调仓。",
+  "runtime": "agent_python",
+  "entry": "SKILL.md",
+  "python_entry": "backtest.py",
+  "workflow": "workflow.json",
+  "allowed_tools": [
+    "app_dq_trade_calendar",
+    "app_dq_index_quote",
+    "app_dq_index_constituents_by_name",
+    "app_dq_stock_quote",
+    "app_dq_asset_bundle"
+  ],
+  "max_tool_calls": 12,
+  "max_rounds": 8,
+  "python_hooks": [
+    {
+      "name": "run_backtest",
+      "entry": "backtest.py",
+      "inputs": [],
+      "output": "strategy_result.v1"
+    }
+  ],
+  "output_contract": {
+    "format": "markdown",
+    "template": "report.md"
+  },
+  "permissions": {
+    "fs_read": ["./skill_runs/global_strong_etf/"],
+    "fs_write": ["./skill_runs/global_strong_etf/"],
+    "network": [],
+    "subprocess": []
+  }
+}

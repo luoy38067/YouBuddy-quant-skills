@@ -1,0 +1,37 @@
+{
+  "name": "AllWeather_Steady",
+  "version": "2.0.0",
+  "display_name": "全天候稳健配置策略回测（五资产月频宏观轮动）",
+  "description": "声明式策略回测：创业板50、纳指、红利低波、黄金、30年国债五只 ETF 组成固定资产池，按月度趋势信号与年度涨幅过滤在四档目标仓位间切换（牛市增强时上调权益档、下调稳健档），每月首个交易日开盘调仓，年度首个交易日先清仓再按目标建仓。",
+  "runtime": "agent_python",
+  "entry": "SKILL.md",
+  "python_entry": "backtest.py",
+  "workflow": "workflow.json",
+  "allowed_tools": [
+    "app_dq_trade_calendar",
+    "app_dq_index_quote",
+    "app_dq_index_constituents_by_name",
+    "app_dq_stock_quote",
+    "app_dq_asset_bundle"
+  ],
+  "max_tool_calls": 12,
+  "max_rounds": 8,
+  "python_hooks": [
+    {
+      "name": "run_backtest",
+      "entry": "backtest.py",
+      "inputs": [],
+      "output": "strategy_result.v1"
+    }
+  ],
+  "output_contract": {
+    "format": "markdown",
+    "template": "report.md"
+  },
+  "permissions": {
+    "fs_read": ["./skill_runs/AllWeather_Steady/"],
+    "fs_write": ["./skill_runs/AllWeather_Steady/"],
+    "network": [],
+    "subprocess": []
+  }
+}

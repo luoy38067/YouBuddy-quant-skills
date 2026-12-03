@@ -1,0 +1,37 @@
+{
+  "name": "core_asset_rotation",
+  "version": "2.0.0",
+  "display_name": "综合全核心资产轮动策略回测",
+  "description": "ETF 动量轮动：行业/主题 ETF 池内按动量与低波排名构建等权组合，日频调仓，信号收盘产生、次日开盘执行；Workflow v2 + strategy_backtest.v1 契约。",
+  "runtime": "agent_python",
+  "entry": "SKILL.md",
+  "python_entry": "backtest.py",
+  "workflow": "workflow.json",
+  "allowed_tools": [
+    "app_dq_trade_calendar",
+    "app_dq_index_quote",
+    "app_dq_index_constituents_by_name",
+    "app_dq_stock_quote",
+    "app_dq_asset_bundle"
+  ],
+  "max_tool_calls": 12,
+  "max_rounds": 8,
+  "python_hooks": [
+    {
+      "name": "run_backtest",
+      "entry": "backtest.py",
+      "inputs": [],
+      "output": "strategy_result.v1"
+    }
+  ],
+  "output_contract": {
+    "format": "markdown",
+    "template": "report.md"
+  },
+  "permissions": {
+    "fs_read": ["./skill_runs/core_asset_rotation/"],
+    "fs_write": ["./skill_runs/core_asset_rotation/"],
+    "network": [],
+    "subprocess": []
+  }
+}
