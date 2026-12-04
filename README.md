@@ -38,7 +38,7 @@ YouBuddy 的完整运行环境由三部分组成，建议按顺序安装。下�
 |---|---|---|---|
 | 1 | `vc_redist.x64.exe` | 微软 Visual C++ 运行库 | 主用：[加速直链](https://ghfast.top/https://github.com/luoy38067/YouBuddy-quant-skills/releases/download/v1.0.0/vc_redist.x64.exe)；备用：[GitHub 原链](https://github.com/luoy38067/YouBuddy-quant-skills/releases/download/v1.0.0/vc_redist.x64.exe) |
 | 2 | `Miniconda3-py312_26.9.4-1-Windows-x86_64.exe` | Python 3.12 运行环境 | 主用：[清华 TUNA 镜像](https://mirrors.tuna.tsinghua.edu.cn/anaconda/miniconda/Miniconda3-py312_26.9.4-1-Windows-x86_64.exe) |
-| 3 | `YouBuddy_1.1.9_x64-setup.exe` | YouBuddy 客户端 | 主用：[官方直链](https://dl.yclh.net/installer/YouBuddy_1.1.9_x64-setup.exe) |
+| 3 | `YouBuddy_1.1.10_x64-setup.exe` | YouBuddy 客户端 | 主用：[官方直链](https://dl.yclh.net/installer/YouBuddy_1.1.10_x64-setup.exe) |
 
 > 加速通道失效时，可在 GitHub 原链前换用 `https://mirror.ghproxy.com/`、`https://gh-proxy.com/` 等同类前缀重试；任何通道下载后均可按下方 SHA256 核对完整性。
 
@@ -46,7 +46,7 @@ YouBuddy 的完整运行环境由三部分组成，建议按顺序安装。下�
 
 | 安装包 | SHA256 |
 |---|---|
-| `YouBuddy_1.1.9_x64-setup.exe` | `B478689C0D455C657B2BB1C83629AD719D15F22B2E25B85D6769E8E095830F31` |
+| `YouBuddy_1.1.10_x64-setup.exe` | `A1151092AEA6BA43A699C41A9C6F9A48A46248952822ED91C2A19E05896C13A2` |
 | `Miniconda3-py312_26.9.4-1-Windows-x86_64.exe` | `7FB37E3049EDCF3524AE4735B54D04917353F35B3190CB0C9CCB789729934BD4` |
 | `vc_redist.x64.exe` | `CC0FF0EB1DC3F5188AE6300FAEF32BF5BEEBA4BDD6E8E445A9184072096B713B` |
 
@@ -63,7 +63,7 @@ YouBuddy 的完整运行环境由三部分组成，建议按顺序安装。下�
 
 | 步骤 | 操作 |
 |---|---|
-| **1. 下载安装 YouBuddy** | 前往 [官方直链](https://dl.yclh.net/installer/YouBuddy_1.1.9_x64-setup.exe) 下载最新安装包（`YouBuddy_1.1.9_x64-setup.exe`，约 279MB），双击安装。完整性校验：SHA256 = `B478689C0D455C657B2BB1C83629AD719D15F22B2E25B85D6769E8E095830F31` |
+| **1. 下载安装 YouBuddy** | 前往 [官方直链](https://dl.yclh.net/installer/YouBuddy_1.1.10_x64-setup.exe) 下载最新安装包（`YouBuddy_1.1.10_x64-setup.exe`，约 279MB），双击安装。完整性校验：SHA256 = `A1151092AEA6BA43A699C41A9C6F9A48A46248952822ED91C2A19E05896C13A2` |
 | **2. 导入 Skill** | 把策略文件放到本机（让 AI 助手代劳，或在页面右上角 **Code → Download ZIP** 下载解压），打开 YouBuddy，进入软件内的 **Skill / 策略管理** 入口，选择「导入本地 Skill」，指向 `skills/` 目录下对应的策略文件夹（例如 `skills/baima_offense_defense_opt`）；也可把各策略文件夹直接复制到 YouBuddy 的 Skill 目录 `C:\Users\<用户名>\AppData\Roaming\com.youbuddy.app\skills\`，重新打开软件在列表中确认已识别 |
 | **3. 运行回测** | 在 YouBuddy 中选中已安装的策略并运行，即可得到完整回测报告（净值曲线、逐笔成交、调仓记录、策略解读） |
 
@@ -132,6 +132,7 @@ YouBuddy-quant-skills/
 | 日期 | 版本 | 重点 |
 |---|---|---|
 | 2026-12-03 | v1.2.0 | 上架 5 个 ETF 系策略 Skill：全天候稳健配置、百亿ETF动量轮动、综合全核心资产轮动、全球ETF动量轮动、全球强势ETF，量化 Skill 总数增至 8 个 |
+| 2026-12-04 | v1.1.3 | YouBuddy 安装包更新至 1.1.10（官方直链，附 SHA256 校验值） |
 | 2026-12-03 | v1.1.2 | YouBuddy 安装包更新至 1.1.9（官方直链，附 SHA256 校验值） |
 | 2026-12-01 | v1.1.1 | YouBuddy 安装包更新至 1.1.8，下载地址切换为官方直链；更新桥水全天候与白马攻防至最新发布版 |
 | 2026-11-26 | v1.1.0 | 上架桥水全天候策略（ETF 风险平价配置）与连板天梯复盘工具（涨停复盘）；下架沪深300优选策略一/二（策略精选轮换） |
