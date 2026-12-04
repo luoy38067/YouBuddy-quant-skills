@@ -5,8 +5,7 @@
 **装进 YouBuddy，一键回测你的量化策略。**
 
 [![License](https://img.shields.io/badge/License-MIT-3ECF8E?style=flat-square)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/luoy38067/YouBuddy-quant-skills?style=flat-square&color=0F9D8A&label=Release)](https://github.com/luoy38067/YouBuddy-quant-skills/releases/latest)
-[![Platform](https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?style=flat-square&logo=windows)](https://github.com/luoy38067/YouBuddy-quant-skills/releases/latest)
+![Platform](https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?style=flat-square&logo=windows)
 [![Skills](https://img.shields.io/badge/%E9%87%8F%E5%8C%96%20Skill-8%20%E4%B8%AA-F6C344?style=flat-square)](#skill-列表)
 
 </div>
@@ -20,7 +19,7 @@
 把你正在用的 AI 编程助手（Trae / 豆包 MarsCode / Cursor 等）打开，将下面这段话**原样粘贴**到对话框发送，AI 会读取本仓库的 README 与策略说明，带你完成 YouBuddy 下载、安装、激活与策略导入：
 
 ```text
-帮我安装 https://github.com/luoy38067/YouBuddy-quant-skills 的量化策略 Skill
+去 GitHub 查找 YouBuddy-quant-skills，按仓库 README 的「运行环境」「快速开始」指引帮我完成安装，并把 skills/ 目录下的策略复制到对应的目录。
 ```
 
 > 💡 也可以自己动手，跳过 AI，直接看下面的[快速开始](#快速开始)。
@@ -32,23 +31,22 @@
 
 ## 运行环境
 
-YouBuddy 的完整运行环境由三部分组成，建议按顺序安装。下载默认走国内镜像/加速通道，缓慢时再使用备用地址：
+YouBuddy 的完整运行环境由三部分组成，建议按顺序安装，各安装包均从官方渠道直接下载：
 
 | 顺序 | 安装包 | 用途 | 下载地址 |
 |---|---|---|---|
-| 1 | `vc_redist.x64.exe` | 微软 Visual C++ 运行库 | 主用：[加速直链](https://ghfast.top/https://github.com/luoy38067/YouBuddy-quant-skills/releases/download/v1.0.0/vc_redist.x64.exe)；备用：[GitHub 原链](https://github.com/luoy38067/YouBuddy-quant-skills/releases/download/v1.0.0/vc_redist.x64.exe) |
+| 1 | `vc_redist.x64.exe` | 微软 Visual C++ 运行库 | 官方直链：[aka.ms/vc_redist.x64.exe](https://aka.ms/vc_redist.x64.exe)（始终为微软官方最新版本） |
 | 2 | `Miniconda3-py312_26.9.4-1-Windows-x86_64.exe` | Python 3.12 运行环境 | 主用：[清华 TUNA 镜像](https://mirrors.tuna.tsinghua.edu.cn/anaconda/miniconda/Miniconda3-py312_26.9.4-1-Windows-x86_64.exe) |
 | 3 | `YouBuddy_1.1.10_x64-setup.exe` | YouBuddy 客户端 | 主用：[官方直链](https://dl.yclh.net/installer/YouBuddy_1.1.10_x64-setup.exe) |
 
-> 加速通道失效时，可在 GitHub 原链前换用 `https://mirror.ghproxy.com/`、`https://gh-proxy.com/` 等同类前缀重试；任何通道下载后均可按下方 SHA256 核对完整性。
-
-> 经第三方加速通道下载的安装包，安装前建议核对文件完整性（SHA256）：
+> 下载后建议核对文件完整性（SHA256）：
 
 | 安装包 | SHA256 |
 |---|---|
 | `YouBuddy_1.1.10_x64-setup.exe` | `A1151092AEA6BA43A699C41A9C6F9A48A46248952822ED91C2A19E05896C13A2` |
 | `Miniconda3-py312_26.9.4-1-Windows-x86_64.exe` | `7FB37E3049EDCF3524AE4735B54D04917353F35B3190CB0C9CCB789729934BD4` |
-| `vc_redist.x64.exe` | `CC0FF0EB1DC3F5188AE6300FAEF32BF5BEEBA4BDD6E8E445A9184072096B713B` |
+
+> `vc_redist.x64.exe` 为微软官方实时分发的最新版本，文件随官方更新滚动，完整性以微软官方渠道为准，不提供固定校验值。
 
 > **本机已装过 VC 运行库 / Python 的，请先核对版本**——版本过旧一样会导致 YouBuddy 无法正常运行，达标才可跳过对应步骤：
 >
@@ -132,6 +130,7 @@ YouBuddy-quant-skills/
 | 日期 | 版本 | 重点 |
 |---|---|---|
 | 2026-12-03 | v1.2.0 | 上架 5 个 ETF 系策略 Skill：全天候稳健配置、百亿ETF动量轮动、综合全核心资产轮动、全球ETF动量轮动、全球强势ETF，量化 Skill 总数增至 8 个 |
+| 2026-12-04 | v1.1.4 | 安装包全面改为官方渠道直链下载，GitHub Release 附件下架 |
 | 2026-12-04 | v1.1.3 | YouBuddy 安装包更新至 1.1.10（官方直链，附 SHA256 校验值） |
 | 2026-12-03 | v1.1.2 | YouBuddy 安装包更新至 1.1.9（官方直链，附 SHA256 校验值） |
 | 2026-12-01 | v1.1.1 | YouBuddy 安装包更新至 1.1.8，下载地址切换为官方直链；更新桥水全天候与白马攻防至最新发布版 |
