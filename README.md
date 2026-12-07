@@ -77,13 +77,9 @@ C:\Users\<用户名>\AppData\Roaming\com.youbuddy.app\skills\
 
 ## 激活码
 
-YouBuddy 安装并首次打开时，需要输入激活码（邀请码）完成激活：
+YouBuddy 安装并首次打开时，需要输入激活码（邀请码）完成激活。
 
-```text
-kwfayncc
-```
-
-激活码是使用 YouBuddy 及本仓库策略 Skill 的必要凭证，请妥善保管，运行回测前请先完成激活。
+激活码由各分发渠道提供，请向你的获取渠道索取；获得后在 YouBuddy 客户端的激活入口输入即可完成激活。
 
 ## Skill 列表
 
