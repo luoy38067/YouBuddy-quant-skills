@@ -5,8 +5,7 @@
 - 读取 run_manifest.json（argv[1]）中的结构化参数、调仓声明与 run_id；
 - 读取宿主数据集构建器落盘的 canonical inputs（inputs/）：
     calendar.csv(date) / universe.csv(ticker,...) /
-    daily_quote.csv(stock_code,trade_date,open,high,low,close,volume,...) /
-    benchmark.csv(date,close)；
+    daily_quote.csv(stock_code,trade_date,open,close,...) / benchmark.csv(date,close)；
 - 事件驱动模拟：信号在 T 日收盘产生（signal_timing=close），T+1 开盘执行
   （execution_timing=next_open）；目标权重 -> 组合价值换算 -> 逐笔成交（含费率）；
 - 产出 staging/ 产物：metrics.json / daily_nav.csv / benchmark_nav.csv /
@@ -46,8 +45,6 @@ class Inputs:
         self.universe_set = set(self.universe)
         self.opens: Dict[str, Dict[str, float]] = {}
         self.closes: Dict[str, Dict[str, float]] = {}
-        self.up_limits: Dict[str, Dict[str, float]] = {}
-        self.down_limits: Dict[str, Dict[str, float]] = {}
         self._load_quotes(inputs / "daily_quote.csv")
         self.benchmark: Dict[str, float] = {}
         self._load_benchmark(inputs / "benchmark.csv")
@@ -86,12 +83,6 @@ class Inputs:
                     self.opens.setdefault(ticker, {})[date] = open_px
                 if close_px is not None:
                     self.closes.setdefault(ticker, {})[date] = close_px
-                up_px = _to_float(row.get("up_limit"))
-                if up_px is not None and up_px > 0:
-                    self.up_limits.setdefault(ticker, {})[date] = up_px
-                down_px = _to_float(row.get("down_limit"))
-                if down_px is not None and down_px > 0:
-                    self.down_limits.setdefault(ticker, {})[date] = down_px
 
     def _load_benchmark(self, path: Path) -> None:
         if not path.is_file():
@@ -108,21 +99,6 @@ class Inputs:
 
     def open_price(self, ticker: str, date: str) -> Optional[float]:
         return self.opens.get(ticker, {}).get(date)
-
-    def up_limit(self, ticker: str, date: str) -> Optional[float]:
-        """涨跌停参考价随宿主行情提供；未提供时返回 None（按可成交处理）。"""
-        return self.up_limits.get(ticker, {}).get(date)
-
-    def down_limit(self, ticker: str, date: str) -> Optional[float]:
-        return self.down_limits.get(ticker, {}).get(date)
-
-    def tail_closes(self, ticker: str, up_to: str, window: int) -> List[float]:
-        """截至 up_to（含）的最近 window 个收盘价（升序）；不足 window 返回全部可得。"""
-        series = self.closes.get(ticker)
-        if not series or window <= 0:
-            return []
-        dates = sorted(d for d in series if d <= up_to)
-        return [series[d] for d in dates[-window:]]
 
     def close_series(self, ticker: str, up_to: str, window: int) -> Optional[List[float]]:
         """截至 up_to（含）的最近 window 个收盘价；不足或有缺失返回 None。"""

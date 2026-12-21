@@ -296,21 +296,24 @@ class BacktestEngine:
         # 第一遍：计算全部调仓指令；第二遍：先卖后买执行（卖出回款先行）。
         orders = []
         for ticker, (target, event) in combined.items():
+            old_shares = portfolio.shares.get(ticker, 0.0)
             price = price_of(ticker)
             if price is None or price <= 0:
                 continue  # 无任何可用价格：跳过该标的（数据缺失，不伪造成交）。
-            old_shares = portfolio.shares.get(ticker, 0.0)
             old_value = old_shares * price
             old_weight = old_value / total
             if abs(target - old_weight) <= WEIGHT_EPS:
                 continue
-            delta_value = target * total - old_value
+            desired_value = target * total
+            delta_value = desired_value - old_value
             if abs(delta_value) / total <= WEIGHT_EPS:
                 continue
             orders.append((ticker, target, event, price, old_shares, old_value, old_weight, delta_value))
         orders.sort(key=lambda o: 0 if o[7] < 0 else 1)
         for ticker, target, event, price, old_shares, old_value, old_weight, delta_value in orders:
             fee = abs(delta_value) * portfolio.fee_rate
+            side = "buy" if delta_value > 0 else "sell"
+            quantity = abs(delta_value) / price
             if delta_value > 0:
                 # 现金不足时按可负担金额缩量买入（如部分持仓停牌致卖出回款缺失），
                 # 保证现金不透支为负。
@@ -320,6 +323,7 @@ class BacktestEngine:
                         continue
                     delta_value = afford
                     fee = delta_value * portfolio.fee_rate
+                    quantity = delta_value / price
                 portfolio.cash -= delta_value + fee
             else:
                 portfolio.cash += abs(delta_value) - fee
@@ -330,7 +334,7 @@ class BacktestEngine:
                 portfolio.entry_price.pop(ticker, None)
             else:
                 portfolio.shares[ticker] = new_shares
-                if delta_value > 0:
+                if side == "buy":
                     old_cost = old_shares * portfolio.entry_price.get(ticker, price)
                     added_shares = delta_value / price
                     portfolio.entry_price[ticker] = (old_cost + added_shares * price) / new_shares
@@ -348,8 +352,8 @@ class BacktestEngine:
             self.trade_rows.append({
                 "date": date,
                 "ticker": ticker,
-                "side": "buy" if delta_value > 0 else "sell",
-                "quantity": f"{abs(delta_value) / price:.4f}",
+                "side": side,
+                "quantity": f"{quantity:.4f}",
                 "price": f"{price:.6f}",
                 "fee": f"{fee:.8f}",
             })

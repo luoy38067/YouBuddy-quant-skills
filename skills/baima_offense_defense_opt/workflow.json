@@ -11,7 +11,7 @@
     {
       "name": "end",
       "type": "date",
-      "default": "2026-11-10",
+      "default": "2026-12-10",
       "description": "回测结束日期"
     },
     {
@@ -64,7 +64,7 @@
       "id": "build_dataset",
       "type": "dataset",
       "builder": "equity_backtest_bundle.v2",
-      "label": "构建回测数据集（日历/个股与基准行情）",
+      "label": "构建回测数据集（日历/个股与基准行情/涨跌停价）",
       "args": [
         {
           "start": "${input.start}",
@@ -72,7 +72,8 @@
           "warmup_trading_days": 60,
           "universe": "${input.universe}",
           "benchmark": "${input.benchmark}",
-          "adjustment": "forward"
+          "adjustment": "forward",
+          "price_limits": true
         }
       ]
     },

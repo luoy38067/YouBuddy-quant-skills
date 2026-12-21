@@ -2,7 +2,7 @@
 
 > 运行 ID：{{run_id}}  
 > 回测区间：{{start}} ~ {{end}}（{{trading_days}} 个交易日）  
-> 策略：动量 {{lookback_momentum}} 日 + 低波 {{lookback_volatility}} 日排名轮动，最多 {{max_positions}} 只等权（缓冲带 {{rank_buffer}}）
+> 策略：动量 {{lookback_momentum}} 日 + 低波 {{lookback_volatility}} 日排名轮动，最多 {{max_positions}} 只等权（缓冲带 {{rank_buffer}}）  
 > 标的池：{{universe}}；基准：{{benchmark}}；单边费率：{{fee_bps}}bp
 
 ## 一、结论摘要

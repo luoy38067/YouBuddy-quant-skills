@@ -4,9 +4,10 @@ Usage:
     python backtest.py <run_manifest.json>
 
 策略算法、调仓规则与撮合口径详见 SKILL.md；内嵌数据文件位于 data/
-（34 期 调仓目标持仓表、调仓日目标股涨跌停价）。
+（34 期 调仓目标持仓表）。
 
-数据口径：交易日历/个股行情/基准由宿主运行时提供（inputs/）；个股
+数据口径：交易日历/个股行情/基准与涨跌停价（inputs/limit_price.csv，
+price_limits 机制，交易所原始价）由宿主运行时提供（inputs/）；个股
 行情为前复权口径（与原始策略撮合/估值口径一致）。
 """
 
@@ -36,7 +37,11 @@ DATA_DIR = Path(__file__).resolve().parent / "data"
 # ──────────────────────────────────────────────────────────────
 
 class EmbeddedModel:
-    """data/ 下内嵌文件的只读视图（数据库一次性导出，禁止运行时改写）。"""
+    """data/ 下内嵌文件的只读视图（数据库一次性导出，禁止运行时改写）。
+
+    调仓目标持仓表为源策略私有选股结果，内嵌于 data/；涨跌停价由
+    builder price_limits=true 落盘 limit_price.csv（交易所原始价）。
+    """
 
     def __init__(self, data_dir: Path):
         # rdate -> [ticker, ...]（保持文件顺序，即源脚本目标顺序）
@@ -49,16 +54,6 @@ class EmbeddedModel:
             rows.sort(key=lambda r: (r[0], r[1]))
             for rdate, _, ticker in rows:
                 self.targets.setdefault(rdate, []).append(ticker)
-
-        # 涨跌停价（前复权口径，仅覆盖调仓日目标股）：
-        # (date, ticker) -> (up_limit, down_limit)
-        self.limits: Dict[Tuple[str, str], Tuple[float, float]] = {}
-        limits_path = data_dir / "limits.csv"
-        if limits_path.exists():
-            with limits_path.open("r", encoding="utf-8-sig", newline="") as f:
-                for row in csv.DictReader(f):
-                    self.limits[(row["date"].strip(), row["ticker"].strip())] = (
-                        float(row["up_limit"]), float(row["down_limit"]))
 
 
 def _ddb_round(x: float) -> int:
@@ -97,6 +92,7 @@ class Backtest:
         self.nav_rows: List[Dict[str, object]] = []
         self.trade_rows: List[Dict[str, object]] = []
         self.record_rows: List[Dict[str, object]] = []
+        self.limit_blocks: List[Dict[str, object]] = []   # 涨跌停拒单留痕
         self.event_seq = 0
 
     # ── 调仓（源脚本 onBar）──
@@ -126,9 +122,7 @@ class Backtest:
             qty = self.shares.get(ticker, 0.0)
             if price is None or qty <= 0:
                 continue
-            # 开盘价触跌停的卖单不成交（无回款、无持仓变动），跳过。
-            limit = self.model.limits.get((date, ticker))
-            if limit is not None and price <= limit[1] + 1e-9:
+            if self._limit_blocked(ticker, date, "sell"):
                 continue
             notional = qty * price
             fee = notional * (COMMISSION + TAX)
@@ -160,9 +154,7 @@ class Backtest:
             qty = _ddb_round(target_value / (price * (1 + COMMISSION)) / 100) * 100
             if qty <= 0:
                 continue
-            limit = self.model.limits.get((date, ticker))
-            if limit is not None and price >= limit[0] - 1e-9:
-                # 开盘价触涨停的买单不成交（无现金、无持仓变动），跳过。
+            if self._limit_blocked(ticker, date, "buy"):
                 continue
             notional = qty * price
             fee = notional * COMMISSION
@@ -183,6 +175,36 @@ class Backtest:
                 "old_weight": f"{ex_qty * price / total:.6f}",
                 "target_weight": f"{target_value / total:.6f}",
                 "actual_weight": f"{new_value / total:.6f}"})
+
+    def _limit_blocked(self, ticker: str, date: str, side: str) -> bool:
+        """原始价空间涨跌停判定（平台 price_limits 机制）。
+
+        inputs/limit_price.csv 由 builder price_limits=true 落盘，全部为
+        交易所原始未复权价；本策略固定开盘执行，用原始开盘价判定：
+        买入 ≥ 涨停价、卖出 ≤ 跌停价则拒单（无现金变动、无费用、
+        无持仓变动），拒单记录留痕 staging/limit_blocks.csv。
+        """
+        ref = self.inputs.limit_prices.get((ticker, date))
+        if not ref:
+            return False
+        up, down, raw_open, _raw_close = ref
+        trigger = raw_open
+        if trigger is None:
+            return False
+        blocked = False
+        if side == "buy" and up is not None and trigger >= up - 1e-9:
+            blocked = True
+        if side == "sell" and down is not None and trigger <= down + 1e-9:
+            blocked = True
+        if blocked:
+            self.limit_blocks.append({
+                "date": date,
+                "ticker": ticker,
+                "side": side,
+                "trigger_price": f"{trigger:.6f}",
+                "limit_price": f"{(up if side == 'buy' else down):.6f}",
+            })
+        return blocked
 
     def prev_trading_day(self, date: str) -> Optional[str]:
         index = self.calendar_index.get(date)
@@ -252,9 +274,18 @@ class Backtest:
             "status": "computed",
             "run_id": self.run_id,
             "summary": summary,
-            "output_files": ["metrics.json", "daily_nav.csv", "benchmark_nav.csv",
-                             "latest_holdings.csv", "trades.csv", "rebalance_records.csv"],
         }
+        if self.limit_blocks:
+            _write_csv(self.staging / "limit_blocks.csv",
+                       ["date", "ticker", "side", "trigger_price", "limit_price"],
+                       self.limit_blocks)
+            result["output_files"] = ["metrics.json", "daily_nav.csv", "benchmark_nav.csv",
+                                      "latest_holdings.csv", "trades.csv",
+                                      "rebalance_records.csv", "limit_blocks.csv"]
+        else:
+            result["output_files"] = ["metrics.json", "daily_nav.csv", "benchmark_nav.csv",
+                                      "latest_holdings.csv", "trades.csv",
+                                      "rebalance_records.csv"]
         write_json(self.staging / "strategy_result.json", result)
         return result
 
@@ -292,10 +323,11 @@ class Backtest:
             "initial_cash": INITIAL_CASH,
             "commission": COMMISSION,
             "tax": TAX,
-            "embedded_data": ["data/targets.csv", "data/limits.csv"],
+            "embedded_data": ["data/targets.csv"],
             "matching": "执行日开盘市价撮合（非目标持仓先清仓、卖出资金当日回笼；"
-                        "目标股按整百股买入；资金不足整单跳过；开盘价触涨停的买单与"
-                        "触跌停的卖单不成交），规则与原始策略一致",
+                        "目标股按整百股买入；资金不足整单跳过；原始开盘价触涨停买单/"
+                        "触跌停卖单不成交（price_limits 机制，留痕 limit_blocks.csv）），"
+                        "拒单语义与原始策略一致、限价口径升级为交易所原始价",
         }
 
 

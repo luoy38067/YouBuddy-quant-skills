@@ -46,6 +46,12 @@ class Inputs:
         self.opens: Dict[str, Dict[str, float]] = {}
         self.closes: Dict[str, Dict[str, float]] = {}
         self._load_quotes(inputs / "daily_quote.csv")
+        # v1.1.11：涨跌停参考价 + 未复权开/收盘（inputs/limit_price.csv）。
+        # 全部为交易所原始价，约束判断不与前复权行情混算。
+        self.limit_prices: Dict[Tuple[str, str],
+                                Tuple[Optional[float], Optional[float],
+                                      Optional[float], Optional[float]]] = {}
+        self._load_limit_prices(inputs / "limit_price.csv")
         self.benchmark: Dict[str, float] = {}
         self._load_benchmark(inputs / "benchmark.csv")
 
@@ -83,6 +89,23 @@ class Inputs:
                     self.opens.setdefault(ticker, {})[date] = open_px
                 if close_px is not None:
                     self.closes.setdefault(ticker, {})[date] = close_px
+
+    def _load_limit_prices(self, path: Path) -> None:
+        """装载涨跌停参考价：ticker,trade_date,up_limit,down_limit,raw_open,raw_close。"""
+        if not path.is_file():
+            return
+        with path.open("r", encoding="utf-8-sig", newline="") as handle:
+            for row in csv.DictReader(handle):
+                ticker = (row.get("ticker") or row.get("stock_code") or "").strip()
+                date = (row.get("trade_date") or row.get("date") or "").strip()[:10]
+                if not ticker or not date:
+                    continue
+                self.limit_prices[(ticker, date)] = (
+                    _to_float(row.get("up_limit")),
+                    _to_float(row.get("down_limit")),
+                    _to_float(row.get("raw_open")),
+                    _to_float(row.get("raw_close")),
+                )
 
     def _load_benchmark(self, path: Path) -> None:
         if not path.is_file():
